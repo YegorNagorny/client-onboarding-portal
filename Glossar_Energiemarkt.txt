@@ -1,0 +1,73 @@
+Glossar Energiemarkt
+OK Energy Group GmbH — Kernbegriffe für die Probearbeit
+
+Dieses Glossar enthält die fünf zentralen Begriffe, die für das Verständnis der Aufgabenstellung relevant sind. Es handelt sich um eine bewusst reduzierte Auswahl — tiefergehende Marktprozesse (MaKo, EDIFACT, Bilanzkreis) sind für die Probearbeit nicht erforderlich.
+
+1. Kunde
+Im Kontext von OK Energy ist ein Kunde ein Unternehmen (B2B), das Strom oder Gas über OK Energy bezieht. Kunden sind juristische Personen mit Firmennamen, Rechtsform, Handelsregisternummer, USt-IdNr. und Kontaktdaten.
+
+Ein Kunde kann mehrere Lieferstellen haben — zum Beispiel eine Firma mit Büro in Leipzig und Lager in Dresden. Die Beziehung ist: ein Kunde hat eine oder mehrere Lieferstellen (1:n).
+
+Eigenschaft
+Beschreibung
+Firmenname
+Vollständiger Name inkl. Rechtsform (z.B. „Musterhaus GmbH“)
+Handelsregister
+HRB-Nummer und zuständiges Amtsgericht
+USt-IdNr.
+Umsatzsteuer-Identifikationsnummer (DE + 9 Ziffern)
+Kontaktdaten
+Ansprechpartner, E-Mail, Telefon
+IBAN
+Bankverbindung für Abrechnung und Lastschrift
+
+2. Lieferstelle
+Eine Lieferstelle (auch: Entnahmestelle oder Verbrauchsstelle) ist ein physischer Ort, an dem Energie entnommen wird. Jede Lieferstelle hat eine eindeutige Marktlokations-ID (MaLo-ID), die vom Netzbetreiber vergeben wird.
+
+Für die Probearbeit reicht ein vereinfachtes Modell: Eine Lieferstelle hat eine Adresse, einen Verbrauchstyp und einen geschätzten Jahresverbrauch. Sie gehört immer zu genau einem Kunden.
+
+Eigenschaft
+Beschreibung
+Adresse
+Straße, Hausnummer, PLZ, Ort der Entnahmestelle
+MaLo-ID
+Marktlokations-ID (11-stellig), identifiziert die Stelle eindeutig am Markt
+Verbrauchstyp
+Siehe Eintrag „Verbrauchstyp“ unten
+Jahresverbrauch (kWh)
+Geschätzter oder gemessener Jahresverbrauch in Kilowattstunden
+Zählernummer
+Identifikation des physischen Stromzählers vor Ort
+
+3. Verbrauchstyp
+Der Verbrauchstyp klassifiziert eine Lieferstelle nach ihrer Nutzungsart. Dies ist relevant für die Tarifierung und Prognose des Verbrauchsprofils.
+
+Typische Verbrauchstypen im B2B-Kontext:
+
+Verbrauchstyp
+Beschreibung und typischer Verbrauch
+Büro/Verwaltung
+Standardlast, relativ gleichmäßig. Typisch: 10.000–100.000 kWh/Jahr
+Produktion/Industrie
+Hoher Verbrauch, Lastspitzen. Typisch: 100.000–5.000.000 kWh/Jahr
+Lager/Logistik
+Mittlerer Verbrauch, Kühlung/Beleuchtung. Typisch: 20.000–500.000 kWh/Jahr
+Einzelhandel/Filiale
+Standardlast mit Öffnungszeiten-Profil. Typisch: 15.000–150.000 kWh/Jahr
+Sonstige
+Auffangkategorie für nicht klassifizierbare Lieferstellen
+
+4. IBAN (International Bank Account Number)
+Die IBAN ist die internationale Kontonummer, die für Zahlungen im SEPA-Raum verwendet wird. Im Onboarding-Kontext ist die IBAN des Kunden relevant für die spätere Abrechnung und den Einzug per SEPA-Lastschriftmandat.
+
+Aufbau einer deutschen IBAN: DE + 2 Prüfziffern + 8-stellige Bankleitzahl + 10-stellige Kontonummer = 22 Zeichen. Beispiel: DE89 3704 0044 0532 0130 00.
+
+Für die Probearbeit: Die IBAN sollte als Pflichtfeld im Kunden-Wizard erfasst werden. Eine Formatvalidierung (Länge, Prüfziffer) ist ein Plus, aber kein Muss.
+
+5. Energieliefervertrag
+Ein Energieliefervertrag ist die vertragliche Grundlage für die Belieferung einer oder mehrerer Lieferstellen mit Strom oder Gas. Im B2B-Bereich sind diese Verträge individuell verhandelt und beinhalten Preismodelle, Laufzeiten und Lieferbedingungen.
+
+Im Kontext des Onboarding-Portals ist der Energieliefervertrag das Dokument, das der Kunde als PDF hochlädt. Es enthält typischerweise: Vertragsparteien, Lieferstellen, Vertragslaufzeit, Preiskonditionen und Kündigungsfristen.
+
+Für die Probearbeit: Der Upload eines PDF-Dokuments reicht aus. Eine inhaltliche Analyse oder Parsing des PDFs ist nicht erforderlich — es geht um die Upload-Funktionalität und die Zuordnung zum Kunden.
+
