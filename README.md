@@ -1,0 +1,64 @@
+# B2B Energy Customer Onboarding Portal
+
+This is a prototype for a B2B energy customer onboarding portal, built as part of the probationary work assignment for **OK Energy Group GmbH**.
+
+## 🚀 Features
+
+- **Self-Service Registration Wizard (React)**: A 4-step wizard for B2B customers to enter company details, multiple power supply locations (up to 10), and upload the signed PDF contract. Includes strict validation for German energy market specifics (IBAN, Tax Number / USt-IdNr, MaLo-ID).
+- **Admin Dashboard**: An interface for OK Energy admins to see incoming registrations, review data, download contracts, and either approve or reject them. Changing the status automatically tracks who and when reviewed the application.
+- **Export API**: A dedicated API endpoint (`GET /api/onboarding/export/{id}`) to securely export approved customer data in a standardized JSON format for integration with the main platform.
+
+## 🏗️ Technology Stack & Architectural Decisions
+
+### 1. Frontend Architecture (React)
+- **Framework**: Built with React (Vite) and TypeScript.
+- **Styling**: Tailwind CSS is used to quickly build a responsive, modern, and clean UI without external component libraries, keeping the bundle small.
+- **Forms**: `react-hook-form` is used to handle complex validation efficiently (e.g., regex checks for IBAN, 13-digit Tax Numbers, and 11-digit MaLo-IDs) without re-rendering the entire wizard on every keystroke. It also simplifies managing the dynamic "Supply Locations" array (`useFieldArray`).
+
+### 2. Backend Architecture (.NET 8)
+- **Framework**: Built using ASP.NET Core Web API (.NET 8).
+- **Separation of Concerns**: Kept the architecture clean but pragmatic for a prototype. Controllers handle HTTP requests, DTOs (Data Transfer Objects) handle request validation, and Entity Framework Core manages the Database layout. 
+- **Domain Modeling**: The core entity `Customer` has a one-to-many relationship (`1..N`) with `SupplyLocation`. This exactly matches the real-world domain where a single B2B company has multiple consumption points.
+- **State Machine**: The `RegistrationStatus` enum (Pending ➝ UnderReview ➝ Approved/Rejected) creates a transparent audit trail.
+
+### 3. Database (PostgreSQL & EF Core)
+- **Choice of DB**: PostgreSQL running inside a Docker container ensures an easy, reproducible dev environment and is highly scalable for production use.
+- **ORM**: Entity Framework Core automatically maps the C# Domain Models into database tables and handles migrations.
+
+### 4. Code Quality & Security
+- **Defense in Depth**: Validation is implemented on the frontend (for fast feedback) AND on the backend (for security). 
+- **File Uploads**: PDFs are stored with generated UUIDs to prevent Path Traversal attacks and avoid naming collisions. Max file size constraints are enforced by the API.
+
+## 🛠️ How to run locally
+
+1. **Start the Database**
+   ```bash
+   docker-compose up -d
+   ```
+   *This starts the PostgreSQL database on port 5432.*
+
+2. **Run Backend API (.NET)**
+   ```bash
+   cd Backend
+   dotnet restore
+   dotnet ef database update  # Optional if EF tools installed
+   dotnet run
+   ```
+   *The API will run on `http://localhost:5000`.*
+
+3. **Run Frontend (React)**
+   ```bash
+   cd Frontend
+   npm install
+   npm run dev
+   ```
+   *The Frontend will be available at `http://localhost:5173`.*
+
+## 📋 End-to-End Flow
+1. Go to the Wizard at `http://localhost:5173`.
+2. Fill out Company Details.
+3. Add 1 or 2 Supply Locations (fill out required fields and MaLo-ID).
+4. Upload a PDF document and submit.
+5. Go to the Admin dashboard at `http://localhost:5173/admin` (configured locally or simply switch the primary component in `App.tsx` for demo purposes).
+6. Click on the new registration to change its status to `UnderReview` and then `Approved`.
+7. Retrieve the JSON export payload via `http://localhost:5000/api/onboarding/export/<id>`.
