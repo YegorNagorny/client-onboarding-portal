@@ -27,3 +27,9 @@ obj/
 
 # Uploads
 Backend/uploads/
+
+# Documents
+*.docx
+*.txt
+*.pdf
+04_Prozessbeschreibung_Onboarding.md
