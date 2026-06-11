@@ -16,5 +16,20 @@
     "AllowedOrigins": [
       "https://portal.ok-energygroup.de"
     ]
+  },
+  "Smtp": {
+    "Host": "smtp.office365.com",
+    "Port": 587,
+    "Username": "REPLACE_SMTP_USER",
+    "Password": "REPLACE_SMTP_PASSWORD",
+    "FromAddress": "no-reply@ok-energygroup.de",
+    "FromName": "OK Energy Group Onboarding",
+    "UseStartTls": true
+  },
+  "EmailNotifications": {
+    "AdminRecipients": [
+      "onboarding@ok-energygroup.de"
+    ],
+    "PortalUrl": "https://portal.ok-energygroup.de"
   }
 }

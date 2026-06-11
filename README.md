@@ -79,6 +79,13 @@ target host today.
 | `ASPNETCORE_URLS` | The URLs Kestrel binds. Behind a reverse proxy, plain HTTP on loopback is fine. | `http://0.0.0.0:8080` |
 | `ConnectionStrings__DefaultConnection` | PostgreSQL connection string. The portal will **refuse to start** if this is missing or empty. | `Host=db.internal;Database=OnboardingDb;Username=portal;Password=...;SSL Mode=Require;Trust Server Certificate=true` |
 | `Cors__AllowedOrigins__0` | First allowed origin. Add `__1`, `__2`, etc. for more. Empty list → all cross-origin requests are rejected. | `https://portal.ok-energygroup.de` |
+| `Smtp__Host` | SMTP server hostname. **If empty, all email sends are no-oped (logged only).** | `smtp.office365.com` |
+| `Smtp__Port` | SMTP port. STARTTLS-compatible. | `587` |
+| `Smtp__Username` / `Smtp__Password` | SMTP credentials. Treat the password as a secret. | `no-reply@ok-energygroup.de` / `...` |
+| `Smtp__FromAddress` / `Smtp__FromName` | Envelope sender. | `no-reply@ok-energygroup.de` / `OK Energy Group Onboarding` |
+| `Smtp__UseStartTls` | If `true` (default) and port ≠ 465, STARTTLS is required. | `true` |
+| `EmailNotifications__AdminRecipients__0` | First admin email recipient for new-registration notifications. Add `__1`, `__2`, etc. | `onboarding@ok-energygroup.de` |
+| `EmailNotifications__PortalUrl` | Public URL of the portal, used in email body deep-links. No trailing slash. | `https://portal.ok-energygroup.de` |
 
 A starter `appsettings.Production.json.example` is included in `Backend/`; either
 copy it next to the binaries and edit, or rely entirely on environment variables
@@ -95,6 +102,14 @@ copy it next to the binaries and edit, or rely entirely on environment variables
   be writable by the service account.
 - **`/health`** returns 200 when the DB is reachable and 503 otherwise — wire
   it to the load balancer's health probe.
+- **Rate limiting** is applied to `POST /api/registrations`: 1 request per IP
+  per 5 minutes. The middleware partitions on `RemoteIpAddress`, so behind a
+  reverse proxy you must register `app.UseForwardedHeaders` upstream (or set
+  `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true`) for the real client IP to reach
+  the partitioner.
+- **Email notifications** for the four registration lifecycle events fire when
+  `Smtp__Host` is set. With SMTP unconfigured, sends are logged but not
+  delivered — useful for staging without a real mail server.
 
 ### Frontend — required environment variables (build-time)
 
