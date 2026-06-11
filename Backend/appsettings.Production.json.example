@@ -1,0 +1,20 @@
+{
+  "_comment": "Template only — actual production secrets MUST be supplied via environment variables. Do NOT commit a real production appsettings file. Copy this to appsettings.Production.json on the production host and fill in the placeholders, or (preferred) leave it absent and rely entirely on ASPNETCORE_* env vars.",
+  "Serilog": {
+    "MinimumLevel": {
+      "Default": "Information",
+      "Override": {
+        "Microsoft.AspNetCore": "Warning",
+        "Microsoft.EntityFrameworkCore": "Warning"
+      }
+    }
+  },
+  "ConnectionStrings": {
+    "DefaultConnection": "Host=REPLACE_DB_HOST;Database=OnboardingDb;Username=REPLACE_USER;Password=REPLACE_PASSWORD;SSL Mode=Require;Trust Server Certificate=true"
+  },
+  "Cors": {
+    "AllowedOrigins": [
+      "https://portal.ok-energygroup.de"
+    ]
+  }
+}
