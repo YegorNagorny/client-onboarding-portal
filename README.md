@@ -62,3 +62,57 @@ This is a prototype for a B2B energy customer onboarding portal, built as part o
 5. Go to the Admin dashboard at `http://localhost:5173/admin` (configured locally or simply switch the primary component in `App.tsx` for demo purposes).
 6. Click on the new registration to change its status to `UnderReview` and then `Approved`.
 7. Retrieve the JSON export payload via `http://localhost:5000/api/onboarding/export/<id>`.
+
+## 🚢 Production deployment
+
+The portal is configured entirely through environment variables and JSON
+appsettings files; no production-specific values are baked into the binaries.
+See [`docs/adr/0001-domain-model-and-roadmap.md`](docs/adr/0001-domain-model-and-roadmap.md)
+for the full roadmap; this section covers what an operator needs on the
+target host today.
+
+### Backend — required environment variables
+
+| Variable | Purpose | Example |
+|----------|---------|---------|
+| `ASPNETCORE_ENVIRONMENT` | Selects `appsettings.{Environment}.json` and gates Swagger/HSTS/HTTPS redirect. | `Production` |
+| `ASPNETCORE_URLS` | The URLs Kestrel binds. Behind a reverse proxy, plain HTTP on loopback is fine. | `http://0.0.0.0:8080` |
+| `ConnectionStrings__DefaultConnection` | PostgreSQL connection string. The portal will **refuse to start** if this is missing or empty. | `Host=db.internal;Database=OnboardingDb;Username=portal;Password=...;SSL Mode=Require;Trust Server Certificate=true` |
+| `Cors__AllowedOrigins__0` | First allowed origin. Add `__1`, `__2`, etc. for more. Empty list → all cross-origin requests are rejected. | `https://portal.ok-energygroup.de` |
+
+A starter `appsettings.Production.json.example` is included in `Backend/`; either
+copy it next to the binaries and edit, or rely entirely on environment variables
+(preferred for secrets).
+
+### Backend — runtime behaviour in non-Development
+
+- **HTTPS redirect** and **HSTS** (180 days, includeSubDomains, preload) are
+  enabled automatically. Terminate TLS at the reverse proxy (Caddy / Nginx) and
+  forward the `X-Forwarded-Proto` header.
+- **Swagger UI is disabled.** Re-enable temporarily only for diagnostics.
+- **Structured logs** are written to stdout (for the orchestrator) and to a
+  rolling `logs/portal-{date}.log` (kept for 14 days). The `logs/` folder must
+  be writable by the service account.
+- **`/health`** returns 200 when the DB is reachable and 503 otherwise — wire
+  it to the load balancer's health probe.
+
+### Frontend — required environment variables (build-time)
+
+Only variables prefixed with `VITE_` are exposed to the bundle. Set them before
+running `npm run build`:
+
+- `VITE_API_BASE_URL` — base URL of the backend API (no trailing slash).
+  Example: `https://portal-api.ok-energygroup.de`.
+
+`Frontend/.env.example` documents the format; copy to `Frontend/.env.production`
+on the build host or set the variable in CI.
+
+### Reverse proxy expectations
+
+The portal expects to sit behind a TLS-terminating reverse proxy. The proxy
+should:
+
+1. Forward `X-Forwarded-Proto: https` so the redirect middleware sees the
+   correct scheme.
+2. Forward `X-Forwarded-For` so request logs carry the client IP.
+3. Limit upload size to ≥ 10 MB (the API itself caps a single PDF at 10 MB).

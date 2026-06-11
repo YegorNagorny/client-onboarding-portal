@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useForm, useFieldArray } from 'react-hook-form';
+import { API_BASE_URL } from '../config';
 
 export default function Wizard() {
     const [step, setStep] = useState(1);
@@ -23,7 +24,7 @@ export default function Wizard() {
             longitude: loc.longitude ? Number(loc.longitude) : null,
         }));
         
-        const response = await fetch('http://localhost:5000/api/registrations', {
+        const response = await fetch(`${API_BASE_URL}/api/registrations`, {
             method: 'POST', headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(data)
         });
@@ -37,7 +38,7 @@ export default function Wizard() {
         const formData = new FormData();
         formData.append('file', pdfFile);
 
-        await fetch(`http://localhost:5000/api/registrations/${registrationId}/upload-contract`, {
+        await fetch(`${API_BASE_URL}/api/registrations/${registrationId}/upload-contract`, {
             method: 'POST', body: formData
         });
         setStep(4);

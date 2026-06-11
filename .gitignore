@@ -17,6 +17,11 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 
+# Frontend env files (only the example is committed)
+Frontend/.env
+Frontend/.env.*
+!Frontend/.env.example
+
 # .NET
 bin/
 obj/
@@ -25,10 +30,11 @@ obj/
 *.userosscache
 *.sln.docstates
 
-# Uploads
+# Runtime artefacts
 Backend/uploads/
+Backend/logs/
 
-# Documents
+# Documents (workspace clutter; commit explicitly with `git add -f` when needed)
 *.docx
 *.txt
 *.pdf

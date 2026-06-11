@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { API_BASE_URL } from '../config';
 
 type Registration = {
     id: string;
@@ -24,7 +25,7 @@ export default function Admin() {
     const [rejectModalOpen, setRejectModalOpen] = useState(false);
 
     const loadData = () => {
-        fetch('http://localhost:5000/api/registrations')
+        fetch(`${API_BASE_URL}/api/registrations`)
             .then(res => res.json())
             .then(data => { setRegistrations(data); setLoading(false); })
             .catch(err => { console.error(err); setLoading(false); });
@@ -33,7 +34,7 @@ export default function Admin() {
     useEffect(() => { loadData(); }, []);
 
     const openDetails = async (id: string) => {
-        const res = await fetch(`http://localhost:5000/api/registrations/${id}`);
+        const res = await fetch(`${API_BASE_URL}/api/registrations/${id}`);
         const data = await res.json();
         setSelectedRegistration(data);
         loadData(); // To update the status "UnderReview" visually in the table
@@ -41,7 +42,7 @@ export default function Admin() {
 
     const updateStatus = async (status: string, reason?: string) => {
         if (!selectedRegistration) return;
-        await fetch(`http://localhost:5000/api/registrations/${selectedRegistration.id}/status`, {
+        await fetch(`${API_BASE_URL}/api/registrations/${selectedRegistration.id}/status`, {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ status, rejectionReason: reason })
@@ -97,7 +98,7 @@ export default function Admin() {
                 <div className="mt-8">
                     <h2 className="font-bold text-lg mb-2">Documents</h2>
                     {selectedRegistration.contractPdfPath ? (
-                        <a href={`http://localhost:5000/api/registrations/${selectedRegistration.id}/download-contract`}
+                        <a href={`${API_BASE_URL}/api/registrations/${selectedRegistration.id}/download-contract`}
                            target="_blank" rel="noreferrer" className="text-blue-600 underline text-sm">
                            📄 {selectedRegistration.contractPdfPath} 
                         </a>
