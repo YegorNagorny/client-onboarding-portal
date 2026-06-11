@@ -30,6 +30,9 @@ obj/
 *.userosscache
 *.sln.docstates
 
+# Production secrets — only the .example template is committed
+Backend/appsettings.Production.json
+
 # Runtime artefacts
 Backend/uploads/
 Backend/logs/

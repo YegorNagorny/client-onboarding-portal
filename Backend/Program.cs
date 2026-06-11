@@ -1,8 +1,11 @@
 using Backend.Data;
 using Backend.Infrastructure;
+using Backend.Services.Email;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Serilog;
 using System.Text.Json.Serialization;
+using System.Threading.RateLimiting;
 
 // -- Bootstrap logger ----------------------------------------------------------
 // A minimal Serilog logger captures any failure that happens before the full
@@ -96,6 +99,70 @@ try
         options.MaxAge = TimeSpan.FromDays(180);
     });
 
+    // -- Email service -------------------------------------------------------
+    builder.Services.Configure<SmtpOptions>(
+        builder.Configuration.GetSection(SmtpOptions.SectionName));
+    builder.Services.Configure<EmailNotificationOptions>(
+        builder.Configuration.GetSection(EmailNotificationOptions.SectionName));
+
+    var smtpOptions = builder.Configuration
+        .GetSection(SmtpOptions.SectionName)
+        .Get<SmtpOptions>() ?? new SmtpOptions();
+    if (smtpOptions.IsConfigured)
+    {
+        Log.Information("SMTP is configured; using SmtpEmailService. Host={Host} Port={Port}",
+            smtpOptions.Host, smtpOptions.Port);
+        builder.Services.AddSingleton<IEmailService, SmtpEmailService>();
+    }
+    else
+    {
+        Log.Information(
+            "SMTP is not configured (Smtp:Host missing); using NoOpEmailService — emails will be logged but not delivered.");
+        builder.Services.AddSingleton<IEmailService, NoOpEmailService>();
+    }
+
+    // -- Rate limiter --------------------------------------------------------
+    // 1 registration per IP per 5 minutes (per spec). The per-email 24h limit
+    // is enforced in RegistrationsController against the DB.
+    builder.Services.AddRateLimiter(options =>
+    {
+        options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+        options.OnRejected = async (context, cancellationToken) =>
+        {
+            if (context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter))
+            {
+                context.HttpContext.Response.Headers["Retry-After"] =
+                    ((int)retryAfter.TotalSeconds).ToString();
+            }
+            context.HttpContext.Response.ContentType = "application/problem+json";
+            await context.HttpContext.Response.WriteAsJsonAsync(new
+            {
+                type = "https://datatracker.ietf.org/doc/html/rfc6585#section-4",
+                title = "Too many registration attempts",
+                status = StatusCodes.Status429TooManyRequests,
+                detail = "Please wait a few minutes before submitting another registration from this network."
+            }, cancellationToken);
+        };
+
+        options.AddPolicy("per-ip-registration", httpContext =>
+        {
+            var ip = httpContext.Connection.RemoteIpAddress?.ToString()
+                ?? httpContext.Request.Headers["X-Forwarded-For"].FirstOrDefault()
+                ?? "unknown";
+
+            return RateLimitPartition.GetFixedWindowLimiter(
+                partitionKey: ip,
+                factory: _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = 1,
+                    Window = TimeSpan.FromMinutes(5),
+                    QueueLimit = 0,
+                    QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+                    AutoReplenishment = true
+                });
+        });
+    });
+
     var app = builder.Build();
 
     // -- Schema bootstrap ----------------------------------------------------
@@ -127,6 +194,7 @@ try
     app.UseSecurityHeaders();
 
     app.UseCors();
+    app.UseRateLimiter();
     app.UseAuthorization();
 
     app.MapHealthChecks("/health");
