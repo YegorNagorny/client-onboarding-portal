@@ -86,6 +86,11 @@ target host today.
 | `Smtp__UseStartTls` | If `true` (default) and port ≠ 465, STARTTLS is required. | `true` |
 | `EmailNotifications__AdminRecipients__0` | First admin email recipient for new-registration notifications. Add `__1`, `__2`, etc. | `onboarding@ok-energygroup.de` |
 | `EmailNotifications__PortalUrl` | Public URL of the portal, used in email body deep-links. No trailing slash. | `https://portal.ok-energygroup.de` |
+| `Webhooks__Inbound__Secret` | HMAC-SHA256 shared secret used to verify inbound webhooks from the CRM. Per CRM ADR-002 this lives in AWS Secrets Manager in prod. | `<32+ char random>` |
+| `Webhooks__OutboundToCrm__BaseUrl` | CRM base URL for status-echo webhooks. **Required** to activate the CRM echo emitter; absent → emitter silently no-ops. | `https://crm.ok-energygroup.de` |
+| `Webhooks__OutboundToCrm__Secret` | HMAC-SHA256 shared secret for outbound calls to the CRM. | `<32+ char random>` |
+| `Webhooks__OutboundToOperations__BaseUrl` | Operations base URL. **Empty in v1** (operations endpoint not yet provided). When operations comes online, set this + Secret and the emitter activates. | `https://ops.ok-energygroup.de` |
+| `Webhooks__OutboundToOperations__Secret` | HMAC-SHA256 shared secret for outbound calls to operations. | `<32+ char random>` |
 
 A starter `appsettings.Production.json.example` is included in `Backend/`; either
 copy it next to the binaries and edit, or rely entirely on environment variables
@@ -110,6 +115,14 @@ copy it next to the binaries and edit, or rely entirely on environment variables
 - **Email notifications** for the four registration lifecycle events fire when
   `Smtp__Host` is set. With SMTP unconfigured, sends are logged but not
   delivered — useful for staging without a real mail server.
+- **Webhook integration with CRM** (per CRM ADR-002) is HMAC-SHA256 signed on
+  both legs. Inbound `POST /api/webhooks/crm-deal-won` requires headers
+  `X-Webhook-Timestamp` (Unix epoch seconds) and `X-Webhook-Signature: sha256=<hex>`;
+  timestamps further than 5 minutes from server clock are rejected. The
+  receiver is idempotent on the CRM Deal ID — replays return 200 with
+  `action="duplicate"`. Outbound status echoes back to the CRM use the same
+  format with `Webhooks__OutboundToCrm__Secret`; if `BaseUrl` or `Secret` is
+  empty the emitter silently no-ops.
 
 ### Frontend — required environment variables (build-time)
 

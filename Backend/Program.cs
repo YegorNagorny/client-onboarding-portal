@@ -1,6 +1,7 @@
 using Backend.Data;
 using Backend.Infrastructure;
 using Backend.Services.Email;
+using Backend.Services.Webhooks;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Serilog;
@@ -98,6 +99,21 @@ try
         options.IncludeSubDomains = true;
         options.MaxAge = TimeSpan.FromDays(180);
     });
+
+    // -- Webhooks (CRM <-> Portal <-> Operations per ADR-002) ----------------
+    builder.Services.Configure<WebhookOptions>(
+        builder.Configuration.GetSection(WebhookOptions.SectionName));
+    builder.Services.AddSingleton(TimeProvider.System);
+    builder.Services.AddHttpClient(nameof(WebhookEmitter));
+    builder.Services.AddSingleton<IWebhookEmitter, WebhookEmitter>();
+
+    var webhookOptions = builder.Configuration.GetSection(WebhookOptions.SectionName).Get<WebhookOptions>()
+                         ?? new WebhookOptions();
+    Log.Information(
+        "Webhooks state — Inbound configured={Inbound} OutboundToCrm configured={CrmOut} OutboundToOperations configured={OpsOut}",
+        webhookOptions.Inbound.IsConfigured,
+        webhookOptions.OutboundToCrm.IsConfigured,
+        webhookOptions.OutboundToOperations.IsConfigured);
 
     // -- Email service -------------------------------------------------------
     builder.Services.Configure<SmtpOptions>(

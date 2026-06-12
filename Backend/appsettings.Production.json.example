@@ -31,5 +31,25 @@
       "onboarding@ok-energygroup.de"
     ],
     "PortalUrl": "https://portal.ok-energygroup.de"
+  },
+  "Webhooks": {
+    "_comment": "Per ADR-002 the shared secrets are kept in AWS Secrets Manager in prod. The values below are placeholders so the host can resolve them at boot (e.g. via secretsmanager:// references in a Strato/AWS deployment, or via plain env vars elsewhere).",
+    "Inbound": {
+      "Secret": "REPLACE_FROM_AWS_SECRETS_MANAGER"
+    },
+    "OutboundToCrm": {
+      "BaseUrl": "https://crm.ok-energygroup.de",
+      "Path": "/api/webhooks/portal-status-update",
+      "Secret": "REPLACE_FROM_AWS_SECRETS_MANAGER",
+      "TimeoutSeconds": 10,
+      "MaxAttempts": 3
+    },
+    "OutboundToOperations": {
+      "BaseUrl": "",
+      "Path": "/integrations/portal/customer-onboarded",
+      "Secret": "",
+      "TimeoutSeconds": 10,
+      "MaxAttempts": 3
+    }
   }
 }

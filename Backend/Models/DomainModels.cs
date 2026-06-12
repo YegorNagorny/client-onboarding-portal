@@ -31,13 +31,38 @@ public class Customer
     public string TaxNumber { get; set; } = string.Empty;
     public string? ContractualNotes { get; set; }
     public string? ContractPdfPath { get; set; }
-    
+
     public RegistrationStatus Status { get; set; } = RegistrationStatus.Pending;
     public string? RejectionReason { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
+    // Cross-reference into the CRM. Populated when this Customer was pre-created
+    // from a CRM-deal-won webhook (ADR-002 Scenario A); null when the customer
+    // arrived via the self-service wizard directly.
+    public string? CrmCustomerId { get; set; }
+    public string? CrmDealId { get; set; }
+
     // Navigation property
     public List<SupplyLocation> SupplyLocations { get; set; } = new();
+}
+
+/// <summary>
+/// Webhook idempotency record. One row per (Source, ExternalId) pair; the
+/// receiver consults this table before processing a payload and short-circuits
+/// with action="duplicate" if the same External ID has already been delivered.
+///
+/// Source values: "crm" (incoming from the CRM); reserved for future
+/// "operations" if we ever accept inbound webhooks from operations.
+/// </summary>
+public class WebhookDelivery
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public string Source { get; set; } = string.Empty;
+    public string ExternalId { get; set; } = string.Empty;
+    public string PayloadHash { get; set; } = string.Empty;
+    public DateTime ProcessedAt { get; set; } = DateTime.UtcNow;
+    public string Action { get; set; } = string.Empty;     // "inserted" | "updated" | "duplicate"
+    public string? Notes { get; set; }
 }
 
 public class SupplyLocation
