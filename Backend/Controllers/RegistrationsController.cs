@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using Backend.Data;
 using Backend.Models;
 using Backend.Services.Email;
+using Backend.Services.Webhooks;
 using Backend.Validation;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
@@ -22,17 +23,20 @@ public class RegistrationsController : ControllerBase
     private readonly AppDbContext _context;
     private readonly IWebHostEnvironment _env;
     private readonly IEmailService _emailService;
+    private readonly IWebhookEmitter _webhookEmitter;
     private readonly ILogger<RegistrationsController> _logger;
 
     public RegistrationsController(
         AppDbContext context,
         IWebHostEnvironment env,
         IEmailService emailService,
+        IWebhookEmitter webhookEmitter,
         ILogger<RegistrationsController> logger)
     {
         _context = context;
         _env = env;
         _emailService = emailService;
+        _webhookEmitter = webhookEmitter;
         _logger = logger;
     }
 
@@ -200,10 +204,13 @@ public class RegistrationsController : ControllerBase
         if (previousStatus != RegistrationStatus.Approved && customer.Status == RegistrationStatus.Approved)
         {
             await SafeSendAsync(() => _emailService.SendApprovalAsync(customer), nameof(_emailService.SendApprovalAsync));
+            await SafeSendAsync(() => _webhookEmitter.SendCrmStatusEchoAsync(customer), nameof(_webhookEmitter.SendCrmStatusEchoAsync));
+            await SafeSendAsync(() => _webhookEmitter.SendOperationsOnboardedAsync(customer), nameof(_webhookEmitter.SendOperationsOnboardedAsync));
         }
         else if (previousStatus != RegistrationStatus.Rejected && customer.Status == RegistrationStatus.Rejected)
         {
             await SafeSendAsync(() => _emailService.SendRejectionAsync(customer), nameof(_emailService.SendRejectionAsync));
+            await SafeSendAsync(() => _webhookEmitter.SendCrmStatusEchoAsync(customer), nameof(_webhookEmitter.SendCrmStatusEchoAsync));
         }
 
         return Ok();
